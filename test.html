@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>AI智护险</title>
+<style>
+  :root{
+    --agri-green:#006930;--agri-green-weak:#0a8252;--bg:#F5F5F5;--text:#222;--sub:#666;--card:#FFFFFF;--line:#E9E9E9;--danger:#d63031;
+  }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",Arial,sans-serif;background:var(--bg);color:var(--text)}
+  .app{display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto;background:var(--bg);border:1px solid #eee}
+  header.appbar{height:56px;display:flex;align-items:center;justify-content:center;position:relative;color:#fff;background:linear-gradient(180deg,var(--agri-green) 0%,#0a5a2e 100%);font-weight:600}
+  header .title{font-size:clamp(16px,2.8vw,18px)}
+  .back{position:absolute;left:10px;top:0;bottom:0;display:flex;align-items:center;gap:6px;color:#fff;cursor:pointer;padding:0 6px;font-weight:700}
+  .back-icon{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1.2px solid rgba(255,255,255,.9);font-size:14px}
+  main{flex:1;overflow:auto;padding:14px 14px 80px}
+  .hidden{display:none !important}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+  .tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;gap:10px;align-items:center;cursor:pointer}
+  .icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(0,105,48,.08)}
+  .label{display:flex;flex-direction:column}
+  .label b{font-size:14px;margin-bottom:2px}.label span{font-size:12px;color:var(--sub)}
+  .field{display:flex;flex-direction:column;margin:10px 0 6px}.field label{font-size:13px;margin-bottom:6px}
+  .input,select,textarea{padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:15px;outline:none}
+  .input:focus,select:focus,textarea:focus{border-color:var(--agri-green);box-shadow:0 0 0 3px rgba(0,105,48,.12)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border-radius:12px;border:1px solid var(--agri-green);background:var(--agri-green);color:#fff;font-weight:600;width:100%}
+  .btn.ghost{background:#fff;color:var(--agri-green)} .btn-row{display:flex;gap:12px;margin-top:12px}
+  .divider{height:1px;background:var(--line);margin:10px 0}
+  .result-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .kv{padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .kv b{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}.kv span{font-weight:700}
+  .list{display:flex;flex-direction:column;gap:8px}
+  .item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center}
+  .item .value{font-weight:700;color:#111}
+  nav.tabbar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;height:64px}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:#888;cursor:pointer}
+  .ticon{width:22px;height:22px;margin-bottom:4px;border-radius:6px;display:flex;align-items:center;justify-content:center}
+  .tab.active{color:var(--agri-green)} .tab.active .ticon{background:rgba(0,105,48,.12)}
+  .section-title{font-weight:700;font-size:16px;margin:2px 0 8px}
+  .map-wrap{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;aspect-ratio:5/3}
+  .map-canvas{position:absolute;inset:0}
+  .pin{position:absolute;transform: translate(-50%, -100%);width:18px;height:18px;background:var(--danger);border-radius:50% 50% 50% 0;transform-origin:50% 100%;box-shadow:0 2px 4px rgba(0,0,0,.2);rotate:45deg}
+  .pin::after{content:'';position:absolute;inset:4px;background:#fff;border-radius:50%;rotate:-45deg}
+  .case{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px}.case+.case{margin-top:10px}
+  .muted{color:var(--sub)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="appbar">
+    <div class="back hidden" id="backBtn" onclick="goBack()"><div class="back-icon">‹</div><span>返回</span></div>
+    <div class="title" id="appTitle">AI智护险</div>
+  </header>
+  <main>
+    <!-- 首页 -->
+    <section id="page-home">
+      <div class="card">
+        <div class="section-title">快捷服务</div>
+        <div class="grid">
+          <div class="tile" onclick="navigate('form','home')"><div class="icon">📝</div><div class="label"><b>个人投保</b><span>快速填写信息</span></div></div>
+          <div class="tile" onclick="navigate('policy','home')"><div class="icon">🛡️</div><div class="label"><b>保障中心</b><span>查看保单与续保</span></div></div>
+          <div class="tile" onclick="navigate('claim','home')"><div class="icon">📄</div><div class="label"><b>理赔服务</b><span>上传材料/查询进度</span></div></div>
+          <div class="tile" onclick="navigate('risk','home')"><div class="icon">🚨</div><div class="label"><b>风险预警</b><span>侵权案件简报</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 业务凭证：新增 联系方式 -->
+    <section id="page-form" class="hidden">
+      <div class="card">
+        <div class="section-title">业务凭证</div>
+        <div class="field"><label>姓名</label><input id="inpName" class="input" placeholder="请输入姓名"/></div>
+        <div class="field"><label>投保类型</label>
+          <select id="inpType">
+            <option value="" disabled selected>请选择投保类型</option>
+            <option>个人</option><option>个体工商户</option><option>有限责任公司</option><option>股份有限公司</option>
+          </select>
+        </div>
+        <div class="field"><label>证件号码</label><input id="inpId" class="input" placeholder="请输入证件号码"/></div>
+        <div class="field"><label>联系方式</label><input id="inpPhone" class="input" placeholder="请输入联系方式（手机号）"/></div>
+        <div class="divider"></div>
+        <div style="display:flex;justify-content:center;margin-top:8px">
+          <button class="btn" style="max-width:320px" onclick="startEvaluate()">开始评估</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 评估结果 -->
+    <section id="page-result" class="hidden">
+      <div class="card">
+        <div class="section-title">评估结果（演示）</div>
+        <div class="result-row">
+          <div class="kv"><b>赔付额度</b><span id="kvCoverage">—</span></div>
+          <div class="kv"><b>风险等级</b><span id="kvRisk">—</span></div>
+        </div>
+        <div class="result-row">
+          <div class="kv"><b>年保费</b><span id="kvPremium">—</span></div>
+          <div class="kv"><b>投保类型</b><span id="kvType">—</span></div>
+        </div>
+        <div class="divider"></div>
+        <div class="hint">说明：本页面为演示样例，系统将随机模拟“低风险/高风险”并生成对应保费。</div>
+        <div style="display:flex;justify-content:center;margin-top:12px">
+          <button class="btn" style="max-width:320px" onclick="confirmResult()">确 定</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 保障中心 -->
+    <section id="page-policy" class="hidden">
+      <div class="card">
+        <div class="section-title">保障中心</div>
+        <div class="list">
+          <div class="item"><b>保费</b><span class="value" id="polPremium">—</span></div>
+          <div class="item"><b>保额</b><span class="value" id="polCoverage">—</span></div>
+          <div class="item"><b>保障期限</b><span class="value" id="polPeriod">—</span></div>
+          <div class="item hidden" id="rowPlan"><b>保障类型</b><span class="value" id="polPlan">—</span></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn ghost" onclick="alert('演示：续保申请已提交')">我要续保</button>
+          <button class="btn" id="btnDetails" onclick="toggleDetails()">查看详情</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 理赔 -->
+    <section id="page-claim" class="hidden">
+      <div class="card">
+        <div class="section-title">理赔服务</div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn" onclick="alert('演示：已打开上传通道')">上传材料</button>
+          <button class="btn ghost" onclick="alert('演示：您的理赔正在处理中')">查询进度</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 风险预警：内联SVG -->
+    <section id="page-risk" class="hidden">
+      <div class="card">
+        <div class="section-title">湖南省 · 风险预警</div>
+        <div class="map-wrap">
+          <div class="map-canvas" id="mapCanvas">
+            <svg viewBox="0 0 900 540" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+              <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f6f9f6"/><stop offset="1" stop-color="#eaf3ea"/></linearGradient></defs>
+              <rect x="0" y="0" width="900" height="540" rx="20" fill="url(#g)" stroke="#e3e8e3"/>
+              <text x="450" y="60" text-anchor="middle" font-size="26" fill="#4a4a4a" font-weight="700">湖南省地图（示意）</text>
+              <path d="M400,130 C460,120 540,140 560,190 C600,220 600,300 560,340 C520,390 430,400 380,360 C320,340 300,280 320,220 C340,170 360,140 400,130 Z" fill="#cfe7cf" stroke="#a9d1a9"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div id="casesList" style="margin-top:12px"></div>
+    </section>
+
+    <!-- 我的：四个栏位 -->
+    <section id="page-me" class="hidden">
+      <div class="card">
+        <div class="section-title">我的</div>
+        <div class="field"><label>姓名</label><input id="meName" class="input" placeholder="请填写姓名"/></div>
+        <div class="field"><label>联系方式</label><input id="mePhone" class="input" placeholder="请填写手机号"/></div>
+        <div class="field"><label>证件号码</label><input id="meId" class="input" placeholder="请填写证件号码"/></div>
+        <div class="field"><label>意见反馈</label><textarea id="meFeedback" rows="4" placeholder="欢迎提出您的宝贵建议"></textarea></div>
+        <div class="btn-row"><button class="btn" onclick="alert('演示：已提交')">提 交</button><button class="btn ghost" onclick="alert('演示：已保存')">保 存</button></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <a class="tab active" data-tab="home" onclick="switchTab('home')"><div class="ticon">🏠</div><div>首页</div></a>
+    <a class="tab" data-tab="policy" onclick="openProtect()"><div class="ticon">🛡️</div><div>保障</div></a>
+    <a class="tab" data-tab="claim" onclick="openClaim()"><div class="ticon">📄</div><div>理赔</div></a>
+    <a class="tab" data-tab="risk" onclick="openRisk()"><div class="ticon">🔔</div><div>预警</div></a>
+    <a class="tab" data-tab="me" onclick="switchTab('me')"><div class="ticon">👤</div><div>我的</div></a>
+  </nav>
+</div>
+
+<script>
+// 全局状态
+const state = {name:'', type:'', idNo:'', phone:'', coverage:'', risk:'', premium:0, period:'', planText:''};
+// 返回栈
+const navStack=[]; function navigate(to,from){ navStack.push(from); showPage(to); } function goBack(){ const prev=navStack.pop()||'home'; showPage(prev); }
+// 页面切换
+const pages=['home','form','result','policy','claim','risk','me'];
+function showPage(key){
+  pages.forEach(p=>{const el=document.querySelector('#page-'+p); if(el){(p===key?el.classList.remove('hidden'):el.classList.add('hidden'));}});
+  document.getElementById('backBtn').classList.toggle('hidden', key==='home');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  const act={home:'home',policy:'policy',claim:'claim',risk:'risk',me:'me'}; if(act[key]) document.querySelector(`.tab[data-tab="${act[key]}"]`)?.classList.add('active');
+  const title={home:'AI智护险',form:'业务凭证',result:'评估结果',policy:'保障中心',claim:'理赔服务',risk:'风险预警',me:'我的'}; document.getElementById('appTitle').textContent=title[key]||'AI智护险';
+  if(key==='me'){ // 进入我的：同步表单数据
+    if(state.name) document.getElementById('meName').value = state.name;
+    if(state.phone) document.getElementById('mePhone').value = state.phone;
+    if(state.idNo) document.getElementById('meId').value = state.idNo;
+  }
+}
+function openProtect(){ showPage('policy'); renderPolicy(); }
+function openClaim(){ showPage('claim'); }
+function openRisk(){ showPage('risk'); renderRisk(); }
+function switchTab(key){ navStack.length=0; showPage(key); }
+
+// 开始评估：读取4个表单项
+function startEvaluate(){
+  const name = document.getElementById('inpName').value.trim();
+  const type = document.getElementById('inpType').value;
+  const idNo = document.getElementById('inpId').value.trim();
+  const phone = document.getElementById('inpPhone').value.trim();
+  if(!name){alert('请填写姓名');return}
+  if(!type){alert('请选择投保类型');return}
+  if(!idNo){alert('请填写证件号码');return}
+  if(!phone){alert('请填写联系方式');return}
+  state.name=name; state.type=type; state.idNo=idNo; state.phone=phone;
+  if(type==='个人'||type==='个体工商户'){state.coverage='10万元'} else if(type==='有限责任公司'){state.coverage='50万元'} else {state.coverage='100万元'}
+  state.risk = Math.random()<0.5?'低风险':'高风险';
+  const ranges={'10万元':{low:[49,99],high:[100,200]},'50万元':{low:[199,399],high:[400,800]},'100万元':{low:[399,799],high:[800,1500]}};
+  const rr=ranges[state.coverage]; const [min,max]=state.risk==='低风险'?rr.low:rr.high; state.premium=Math.round(min+Math.random()*(max-min));
+  const d=new Date(); const s=new Date(d.getFullYear(),d.getMonth(),d.getDate()); const e=new Date(s); e.setFullYear(e.getFullYear()+1); e.setDate(e.getDate()-1);
+  const fmt=(dt)=>`${dt.getFullYear()}.${String(dt.getMonth()+1).padStart(2,'0')}.${String(dt.getDate()).padStart(2,'0')}`; state.period=`${fmt(s)} - ${fmt(e)}`;
+  document.getElementById('kvCoverage').textContent=state.coverage; document.getElementById('kvRisk').textContent=state.risk;
+  document.getElementById('kvPremium').textContent=`¥ ${state.premium.toLocaleString()}/年`; document.getElementById('kvType').textContent=state.type;
+  showPage('result');
+}
+function confirmResult(){ // 保障类型
+  if(state.type==='个人'||state.type==='个体工商户'){state.planText='AI智护险一年期·个体'}
+  else if(state.type==='有限责任公司'){state.planText='AI智护险·有限责任公司'}
+  else{state.planText='AI智护险·股份有限公司'}
+  showPage('policy'); renderPolicy();
+}
+function renderPolicy(){
+  document.getElementById('polPremium').textContent = state.premium?`¥ ${state.premium.toLocaleString()}/年`:'—';
+  document.getElementById('polCoverage').textContent = state.coverage||'—';
+  document.getElementById('polPeriod').textContent = state.period||'—';
+  document.getElementById('rowPlan').classList.add('hidden'); document.getElementById('polPlan').textContent = state.planText||'—';
+  document.getElementById('btnDetails').textContent = '查看详情';
+}
+function toggleDetails(){ const row=document.getElementById('rowPlan'); const btn=document.getElementById('btnDetails'); const willShow=row.classList.contains('hidden'); if(willShow){row.classList.remove('hidden');btn.textContent='收起'}else{row.classList.add('hidden');btn.textContent='查看详情'} }
+
+// 风险预警数据 + 图钉
+const cityPos={'长沙':[54,38],'株洲':[59,44],'湘潭':[53,45],'衡阳':[52,60],'郴州':[62,75],'永州':[45,78],'邵阳':[38,64],'常德':[39,37],'益阳':[46,42],'岳阳':[56,22],'娄底':[44,52],'怀化':[24,60],'张家界':[26,32]};
+const briefs=[
+ {city:'长沙',title:'长沙网文侵权纠纷',desc:'多平台转载未授权图片，涉案账户已下线整改。'},
+ {city:'岳阳',title:'岳阳AI生成内容侵权',desc:'部分宣传图未标注来源，版权方已联系处理。'},
+ {city:'衡阳',title:'衡阳短视频搬运',desc:'账号二次分发他人素材牟利，平台已限流。'},
+ {city:'常德',title:'常德自媒体抄袭',desc:'文章结构高度相似，涉嫌非合理引用。'},
+ {city:'郴州',title:'郴州商品图盗用',desc:'商家商品图未经授权使用，被投诉。'},
+ {city:'益阳',title:'益阳培训课件复用',desc:'课件含第三方版权元素，未取得许可。'},
+ {city:'怀化',title:'怀化品牌Logo冒用',desc:'线上活动海报误用近似Logo。'},
+ {city:'邵阳',title:'邵阳音乐背景侵权',desc:'线下活动录播使用未授权曲目。'}
+];
+function renderRisk(){
+  document.querySelectorAll('.map-canvas .pin').forEach(n=>n.remove());
+  const seen=new Set(); briefs.forEach(b=>{ if(!cityPos[b.city]||seen.has(b.city)) return; seen.add(b.city); const [x,y]=cityPos[b.city]; const pin=document.createElement('div'); pin.className='pin'; pin.style.left=x+'%'; pin.style.top=y+'%'; document.getElementById('mapCanvas').appendChild(pin); });
+  const list=document.getElementById('casesList'); list.innerHTML=''; briefs.forEach((b,i)=>{ const el=document.createElement('div'); el.className='case'; el.innerHTML=`<h4>${i+1}. ${b.title} <span class="muted">· ${b.city}</span></h4><p>${b.desc}</p>`; list.appendChild(el); });
+}
+
+// 初始化
+showPage('home');
+</script>
+</body>
+</html>
